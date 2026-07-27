@@ -1,6 +1,6 @@
 // ==UserScript==
 // @name         Jira Cloud HTML Live Preview (Modal)
-// @namespace    http://tampermonkey.net/
+// @namespace    https://github.com/dsoencksen/user-scripts/
 // @version      1.0
 // @description  Rendert HTML-Anhänge in Jira in einem Modal-Overlay
 // @match        https://*.atlassian.net/*

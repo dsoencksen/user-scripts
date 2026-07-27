@@ -4,8 +4,8 @@
 // @version      1.0
 // @description  Rendert HTML-Anhänge in Jira in einem Modal-Overlay
 // @match        https://*.atlassian.net/*
-// @downloadURL  https://raw.githubusercontent.com/dsoencksen/user-scripts/refs/heads/main/jira_html_preview.js
-// @updateURL    https://raw.githubusercontent.com/dsoencksen/user-scripts/refs/heads/main/jira_html_preview.js
+// @downloadURL  https://raw.githubusercontent.com/dsoencksen/user-scripts/refs/heads/main/jira_html_preview.user.js
+// @updateURL    https://raw.githubusercontent.com/dsoencksen/user-scripts/refs/heads/main/jira_html_preview.user.js
 // @grant        none
 // ==/UserScript==
 

@@ -1,8 +1,8 @@
 // ==UserScript==
 // @name         Jira Cloud HTML Live Preview (Modal)
 // @namespace    https://github.com/dsoencksen/user-scripts/
-// @version      1.0
-// @description  Rendert HTML-Anhänge in Jira in einem Modal-Overlay
+// @version      1.1
+// @description  Rendert HTML-Anhänge in Jira in einem Modal-Overlay (Tabellen- & Filmstreifenansicht)
 // @match        https://*.atlassian.net/*
 // @downloadURL  https://raw.githubusercontent.com/dsoencksen/user-scripts/refs/heads/main/jira_html_preview.user.js
 // @updateURL    https://raw.githubusercontent.com/dsoencksen/user-scripts/refs/heads/main/jira_html_preview.user.js
@@ -19,46 +19,92 @@
         htmlCards.forEach(card => {
             card.setAttribute('data-preview-btn-added', 'true');
 
-            const row = card.closest('tr');
-            if (!row) return;
-
             const fileName = card.getAttribute('data-test-media-name');
+            let attachmentId = null;
+            let targetContainer = null;
+            let isFilmstrip = false;
 
-            // Extrahiere Attachment-ID aus Download-Button
-            const downloadBtn = row.querySelector('[data-testid*="issue-attachments-table.ui.custom-download."]');
-            if (!downloadBtn) return;
+            // --- 1. Prüfe auf Listen-/Tabellenansicht ---
+            const row = card.closest('tr');
+            if (row) {
+                const downloadBtn = row.querySelector('[data-testid*="issue-attachments-table.ui.custom-download."]');
+                if (downloadBtn) {
+                    const testId = downloadBtn.getAttribute('data-testid');
+                    attachmentId = testId.split('.').pop();
+                    targetContainer = card.closest('td');
+                }
+            }
 
-            const testId = downloadBtn.getAttribute('data-testid');
-            const attachmentId = testId.split('.').pop();
+            // --- 2. Prüfe auf Filmstreifenansicht (Kommentare / Kompakte Ansicht) ---
+            if (!attachmentId) {
+                const wrapper = card.closest('[data-testid*="attachment-id."]');
+                if (wrapper) {
+                    isFilmstrip = true;
+                    // Extrahiere ID aus data-testid="...attachment-id.85935"
+                    const testId = wrapper.getAttribute('data-testid');
+                    attachmentId = testId.split('.').pop();
+                    // Nutze die Aktionsleiste oben rechts für den Button
+                    targetContainer = wrapper.querySelector('[data-testid="actionsBarWrapper"]');
+                }
+            }
 
-            if (!attachmentId) return;
+            // Falls weder ID noch Container gefunden wurden, abbrechen
+            if (!attachmentId || !targetContainer) return;
 
             // Button erstellen
             const btn = document.createElement('button');
             btn.type = 'button';
-            btn.innerHTML = '👁 Live Rendern';
-            btn.style.cssText = `
-                margin-left: 10px;
-                padding: 3px 8px;
-                font-size: 11px;
-                font-weight: bold;
-                color: #fff;
-                background-color: #0052cc;
-                border: none;
-                border-radius: 3px;
-                cursor: pointer;
-                vertical-align: middle;
-            `;
+            btn.innerHTML = isFilmstrip ? '👁' : '👁 Live Rendern';
+            btn.title = 'HTML Live-Vorschau öffnen';
 
-            const cell = card.closest('td');
-            if (cell) cell.appendChild(btn);
+            if (isFilmstrip) {
+                // Styling angepasst an die Icons in der Filmstreifen-Aktionsleiste
+                btn.style.cssText = `
+                    margin-right: 4px;
+                    padding: 2px 6px;
+                    font-size: 12px;
+                    font-weight: bold;
+                    color: #fff;
+                    background-color: #0052cc;
+                    border: none;
+                    border-radius: 3px;
+                    cursor: pointer;
+                    height: 24px;
+                    display: inline-flex;
+                    align-items: center;
+                    justify-content: center;
+                    z-index: 10;
+                `;
+            } else {
+                // Standard Styling für Tabellenansicht
+                btn.style.cssText = `
+                    margin-left: 10px;
+                    padding: 3px 8px;
+                    font-size: 11px;
+                    font-weight: bold;
+                    color: #fff;
+                    background-color: #0052cc;
+                    border: none;
+                    border-radius: 3px;
+                    cursor: pointer;
+                    vertical-align: middle;
+                `;
+            }
 
+            // Button einfügen (bei Filmstreifen ganz nach vorne in der Aktionsleiste)
+            if (isFilmstrip && targetContainer.firstChild) {
+                targetContainer.insertBefore(btn, targetContainer.firstChild);
+            } else {
+                targetContainer.appendChild(btn);
+            }
+
+            // Click Handler
             btn.onclick = (e) => {
                 e.preventDefault();
                 e.stopPropagation();
 
                 const originalText = btn.innerHTML;
-                btn.innerHTML = '⏳ Lädt...';
+                btn.innerHTML = '⏳';
 
                 const attachmentUrl = `${window.location.origin}/secure/attachment/${attachmentId}/${encodeURIComponent(fileName)}`;
 
@@ -73,7 +119,7 @@
                     })
                     .catch(err => {
                         console.error('HTML Preview Fehler:', err);
-                        btn.innerHTML = '⚠️ Fehler';
+                        btn.innerHTML = '⚠️';
                         btn.style.backgroundColor = '#de350b';
                         setTimeout(() => {
                             btn.innerHTML = originalText;
